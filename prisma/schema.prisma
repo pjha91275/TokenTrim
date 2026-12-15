@@ -1,0 +1,45 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Report {
+  id                    String   @id
+  workloadsJson         Json
+  summaryJson           Json
+  currentMonthlySpend   Float
+  optimisedMonthlySpend Float
+  annualSavings         Float
+  createdAt             DateTime @default(now())
+  lead                  Lead?
+}
+
+model Lead {
+  id               String   @id @default(cuid())
+  reportId         String   @unique
+  report           Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  email            String
+  companyName      String?
+  role             String?
+  monthlySpendBand String?
+  intent           String   @default("save_report")
+  emailSent        Boolean  @default(false)
+  createdAt        DateTime @default(now())
+}
+
+model DailyLlmUsage {
+  dateKey          String   @id
+  estimatedCostUsd Float    @default(0)
+  requestCount     Int      @default(0)
+  updatedAt        DateTime @updatedAt
+}
+
+model RateLimitBucket {
+  key     String   @id
+  count   Int      @default(0)
+  resetAt DateTime
+}
