@@ -23,3 +23,21 @@ One entry per day across the 6-day assignment window (December 15–21, 2026).
 **Learned:** Early intake tests showed LLMs emitting `null` for unstated token counts or guessing tiny token lengths for "long system prompt"; adding explicit per-task heuristics and `inferredFields` tracking fixed schema rejections without hiding assumptions from users.
 **Stuck on:** Ensuring rate-limit and spend-cap tracking work seamlessly both against PostgreSQL in production and in-memory when `DATABASE_URL` is omitted locally.
 **Tomorrow:** Commit the deterministic cost engine (`src/lib/cost-engine.ts`), interactive workload UI with `localStorage` persistence, results dashboard, savings chart, and `ARCHITECTURE.md`.
+
+## Day 3 — 2026-12-17
+**Hours worked:** 0
+**Shipped today:** Step-away day; coding resumed right after midnight on December 18.
+**Learned:** Taking a short break kept the cost-engine review sharp instead of rushing through lever interaction edge cases late at night.
+**Stuck on:** N/A
+**Tomorrow:** Ship the deterministic cost engine, interactive workload builder, results dashboard, and system architecture doc.
+
+## Day 4 — 2026-12-18
+**Hours worked:** 5.5
+**Shipped today:**
+- Implemented the deterministic cost engine (`src/lib/cost-engine.ts`) executing optimization levers sequentially (`Model Downgrade -> Prompt Caching on recommended model -> Batch Pricing -> Intelligent Routing -> Meterline 20% Committed Capacity`) so discounts never double-count.
+- Added task-specific quality guardrails (`isTierEligible`), model comparison rankings (`topThreeOptions`), and business threshold logic (`>$1,000/mo` Meterline callout vs. `<$50/mo` honest lean-stack notice).
+- Built the full interactive frontend (`src/components/TokenTrimApp.tsx`, `ResultsDashboard.tsx`, `SavingsChart.tsx`, `LeadCaptureForm.tsx`, `src/app/page.tsx`, `layout.tsx`, `globals.css`) with `useSyncExternalStore` `localStorage` persistence across page reloads, amber `Inferred` field badges, AI On/Off toggle, and accessible SVG/CSS stacked savings charts.
+- Documented the end-to-end system diagram, data flow, cost/latency bounds, and 10k-reports/day scaling plan in `ARCHITECTURE.md`.
+**Learned:** Using `useSyncExternalStore` for `localStorage` persistence avoids React 19's `react-hooks/set-state-in-effect` lint error and eliminates SSR hydration mismatches, while a custom CSS/SVG chart keeps mobile bundle size tiny compared to heavy chart libraries.
+**Stuck on:** Needed to pair `LeadCaptureForm.tsx` cleanly with `ResultsDashboard.tsx` before wiring the backend persistence and public `/r/[id]` OG card routes.
+**Tomorrow:** Wire backend PostgreSQL/fallback persistence (`src/lib/storage.ts`), Resend transactional emails (`src/lib/email.ts`), `/api/reports`, public `/r/[id]` shareable pages + dynamic `opengraph-image.tsx`, plus `GTM.md` and `UNIT_ECONOMICS.md`.
