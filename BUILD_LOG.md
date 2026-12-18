@@ -32,12 +32,14 @@ One entry per day across the 6-day assignment window (December 15–21, 2026).
 **Tomorrow:** Ship the deterministic cost engine, interactive workload builder, results dashboard, and system architecture doc.
 
 ## Day 4 — 2026-12-18
-**Hours worked:** 5.5
+**Hours worked:** 8.0
 **Shipped today:**
 - Implemented the deterministic cost engine (`src/lib/cost-engine.ts`) executing optimization levers sequentially (`Model Downgrade -> Prompt Caching on recommended model -> Batch Pricing -> Intelligent Routing -> Meterline 20% Committed Capacity`) so discounts never double-count.
 - Added task-specific quality guardrails (`isTierEligible`), model comparison rankings (`topThreeOptions`), and business threshold logic (`>$1,000/mo` Meterline callout vs. `<$50/mo` honest lean-stack notice).
-- Built the full interactive frontend (`src/components/TokenTrimApp.tsx`, `ResultsDashboard.tsx`, `SavingsChart.tsx`, `LeadCaptureForm.tsx`, `src/app/page.tsx`, `layout.tsx`, `globals.css`) with `useSyncExternalStore` `localStorage` persistence across page reloads, amber `Inferred` field badges, AI On/Off toggle, and accessible SVG/CSS stacked savings charts.
-- Documented the end-to-end system diagram, data flow, cost/latency bounds, and 10k-reports/day scaling plan in `ARCHITECTURE.md`.
-**Learned:** Using `useSyncExternalStore` for `localStorage` persistence avoids React 19's `react-hooks/set-state-in-effect` lint error and eliminates SSR hydration mismatches, while a custom CSS/SVG chart keeps mobile bundle size tiny compared to heavy chart libraries.
-**Stuck on:** Needed to pair `LeadCaptureForm.tsx` cleanly with `ResultsDashboard.tsx` before wiring the backend persistence and public `/r/[id]` OG card routes.
-**Tomorrow:** Wire backend PostgreSQL/fallback persistence (`src/lib/storage.ts`), Resend transactional emails (`src/lib/email.ts`), `/api/reports`, public `/r/[id]` shareable pages + dynamic `opengraph-image.tsx`, plus `GTM.md` and `UNIT_ECONOMICS.md`.
+- Built the interactive frontend (`src/components/TokenTrimApp.tsx`, `ResultsDashboard.tsx`, `SavingsChart.tsx`, `LeadCaptureForm.tsx`, `src/app/page.tsx`, `layout.tsx`, `globals.css`) with `useSyncExternalStore` `localStorage` persistence, amber `Inferred` field badges, AI On/Off toggle, and accessible SVG/CSS stacked savings charts.
+- Wired PostgreSQL/Prisma persistence with local dev fallback (`src/lib/storage.ts`), Resend transactional report emails (`src/lib/email.ts`), server-recomputed `POST /api/reports`, `GET /api/reports/[id]`, and `GET /api/health`.
+- Built public shareable report pages (`src/app/r/[id]/page.tsx`, `PublicReportHeader.tsx`) with strict PII stripping (`Report` vs. `Lead` isolation) and dynamic 1200×630 PNG Open Graph cards (`src/app/r/[id]/opengraph-image.tsx`).
+- Wrote `ARCHITECTURE.md`, `GTM.md`, and `UNIT_ECONOMICS.md`.
+**Learned:** Satori (`next/og`) requires explicit `display: "flex"` on any `<div>` containing multiple child nodes or mixed text/expression interpolations, and Next.js 16 `cacheComponents` requires wrapping dynamic `params` DB reads inside `<Suspense>` boundaries.
+**Stuck on:** Satori initially threw `failed to pipe response` on `/r/[id]/opengraph-image` due to bare text expressions inside `<div>`; caught via live production server testing and fixed with single template-string children + `display: "flex"`.
+**Tomorrow:** Push the Vitest automated test suite (`tests/`), GitHub Actions CI (`.github/workflows/ci.yml`), `TESTS.md`, `METRICS.md`, `LANDING_COPY.md`, and conduct remaining customer conversations.
