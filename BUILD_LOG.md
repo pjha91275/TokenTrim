@@ -43,3 +43,13 @@ One entry per day across the 6-day assignment window (December 15–21, 2026).
 **Learned:** Satori (`next/og`) requires explicit `display: "flex"` on any `<div>` containing multiple child nodes or mixed text/expression interpolations, and Next.js 16 `cacheComponents` requires wrapping dynamic `params` DB reads inside `<Suspense>` boundaries.
 **Stuck on:** Satori initially threw `failed to pipe response` on `/r/[id]/opengraph-image` due to bare text expressions inside `<div>`; caught via live production server testing and fixed with single template-string children + `display: "flex"`.
 **Tomorrow:** Push the Vitest automated test suite (`tests/`), GitHub Actions CI (`.github/workflows/ci.yml`), `TESTS.md`, `METRICS.md`, `LANDING_COPY.md`, and conduct remaining customer conversations.
+
+## Day 5 — 2026-12-19
+**Hours worked:** 3.5
+**Shipped today:**
+- Added 12 automated Vitest tests across `tests/cost-engine.test.ts` (8 tests verifying pricing math, task-specific quality guardrails, prompt caching thresholds, DeepSeek off-peak batch handling, routing splits, zero double-counting invariant, high/lean thresholds, and PII sanitization) and `tests/intake-validation.test.ts` (4 tests verifying valid LLM JSON normalization, malformed output fallback, Zod schema rejection, and the hard `<= $5.00/day` spend cap).
+- Configured GitHub Actions CI (`.github/workflows/ci.yml`) to run `npm ci`, `prisma generate`, `npm run lint`, `npm run typecheck`, and `npm test` on every push to `main`.
+- Completed `TESTS.md`, `METRICS.md` (North Star `QSR/week` and instrumentation triggers), and `LANDING_COPY.md` (hero, subheadline, labeled mocked social proof, and 5 FAQs).
+**Learned:** Testing the cost engine with 100% caching + 100% batching + routing simultaneously proved the invariant that sequential lever application always keeps `optimisedWithMeterlineCost > 0` and exact lever sums equal total reduction.
+**Stuck on:** None on CI; keeping final customer interview notes (`CUSTOMER_CONVERSATIONS.md`), `RETRO.md`, and production Vercel URL + Lighthouse screenshots for Day 6 wrap-up.
+**Tomorrow:** Finalize real customer interviews in `CUSTOMER_CONVERSATIONS.md`, verify Vercel production deployment + mobile Lighthouse scores, add 3+ screenshots + demo video link to `README.md`, and complete `RETRO.md`.
