@@ -117,7 +117,7 @@ export function LeadCaptureForm({
               Report saved &amp; share link ready
             </h3>
             <p className="mt-1 text-sm text-slate-700">
-              {savedResult.emailStatus === "resend"
+              {savedResult.emailStatus === "brevo"
                 ? `We emailed your report link to ${email}. `
                 : `Your shareable audit is saved. `}
               Email and company details are stripped from the public URL.

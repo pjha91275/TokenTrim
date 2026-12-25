@@ -32,8 +32,8 @@ cp .env.example .env.local
 Required / optional environment variables:
 - `DATABASE_URL` — PostgreSQL connection string (Neon, Supabase, or Vercel Postgres). *If omitted locally, TokenTrim falls back to `.data/dev-store.json` so you can test end-to-end before provisioning Postgres.*
 - `GEMINI_API_KEY` — Google Gemini API key (server-side only) for Plain-English intake. *If omitted, AI intake gracefully falls back to the manual workload editor.*
-- `RESEND_API_KEY` — Resend API key for transactional report link emails. *If omitted locally, emails are simulated in server logs.*
-- `RESEND_FROM_EMAIL` — Verified sender address (e.g. `TokenTrim <reports@yourdomain.com>`).
+- `BREVO_API_KEY` — Brevo API key for transactional report link emails (`https://api.brevo.com/v3/smtp/email`). *If omitted locally, emails are simulated in server logs.*
+- `BREVO_FROM_EMAIL` — Verified Brevo sender address (e.g. `TokenTrim <reports@yourdomain.com>`).
 - `NEXT_PUBLIC_APP_URL` — Canonical public base URL for links and Open Graph metadata.
 - `DAILY_LLM_SPEND_CAP_USD` — Daily LLM safety cap in USD (defaults to `2.00`, hard-clamped `<= 5.00` in code).
 
@@ -55,7 +55,7 @@ npm test
 ### 5. Deploy to Vercel
 1. Push this repository to GitHub.
 2. Import the repository in Vercel and provision a Neon or Supabase Postgres database.
-3. Add `DATABASE_URL`, `GEMINI_API_KEY`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and `DAILY_LLM_SPEND_CAP_USD=2.00` in Vercel Project Settings -> Environment Variables.
+3. Add `DATABASE_URL`, `GEMINI_API_KEY`, `BREVO_API_KEY`, `BREVO_FROM_EMAIL`, and `DAILY_LLM_SPEND_CAP_USD=2.00` in Vercel Project Settings -> Environment Variables.
 4. Run `npx prisma db push` against production `DATABASE_URL`, then trigger a production deploy (`npm run build` runs `prisma generate && next build`).
 
 ---

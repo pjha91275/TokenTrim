@@ -16,7 +16,7 @@ flowchart LR
   U -->|"Submit email + workloads"| ReportsAPI["POST /api/reports"]
   ReportsAPI -->|"Honeypot + IP Rate Limit"| ServerEngine["Server Re-calculation (cost-engine.ts)"]
   ServerEngine -->|"Strip PII -> Report table + Lead table"| Postgres["PostgreSQL + Prisma"]
-  ReportsAPI -->|"Transactional link email"| Resend["Resend API"]
+  ReportsAPI -->|"Transactional link email"| Brevo["Brevo Transactional Email API"]
   ReportsAPI -->|"Return /r/[id]"| U
 
   Share["Public Visitor / Social Crawler"] -->|"GET /r/[id]"| PublicPage["Public Report Page (PII stripped)"]
@@ -35,7 +35,7 @@ flowchart LR
    - **Step 3 — Batch Pricing:** Applies the active model's `batchDiscount` (50%, or 0% if already an off-peak model) strictly to `afterCachingCost * (batchEligiblePct / 100)`.
    - **Step 4 — Intelligent Routing:** If the active model is `frontier` or `strong`, routes 35% of routine turns (20% for coding/agentic) to the cheapest verified `economy` model on `afterBatchCost`.
    - **Step 5 — Meterline Committed Capacity:** Applies Meterline's flat 20% committed discount on remaining spend (`afterRoutingCost * 0.20`).
-4. **Lead Capture & Public Share Link:** After viewing results, the user enters an email (plus optional company, role, spend band) via `POST /api/reports`. The server **recomputes** the audit deterministically from `workloads`, stores the anonymized audit in `Report` and PII separately in `Lead`, emails the `/r/[id]` link via Resend, and returns the URL.
+4. **Lead Capture & Public Share Link:** After viewing results, the user enters an email (plus optional company, role, spend band) via `POST /api/reports`. The server **recomputes** the audit deterministically from `workloads`, stores the anonymized audit in `Report` and PII separately in `Lead`, emails the `/r/[id]` link via Brevo, and returns the URL.
 5. **Public Report & OG Card:** `/r/[id]` queries only the `Report` table (`select` without `Lead`), rendering the audit and a dynamic 1200×630 PNG OG image via `next/og` (`ImageResponse`).
 
 ## Stack Choices & Justification
@@ -54,6 +54,6 @@ flowchart LR
 ## Scaling to 10,000 Reports per Day
 At 10,000 reports/day (~7 reports/min average, ~40–60 req/min peak):
 1. **Distributed Rate Limiting & Caching:** Move `RateLimitBucket` and `DailyLlmUsage` from Postgres row updates to **Upstash Redis** (atomic `INCR` + `EXPIRE`) to avoid database write contention, and cache identical plain-English intake hashes for 24h in Redis to cut LLM spend by ~30–40%.
-2. **Async Email & Queueing:** Offload `sendReportEmail` to a background queue (e.g., Upstash QStash or Vercel Queue) so `POST /api/reports` responds in <50ms without waiting on Resend SMTP/API latency.
+2. **Async Email & Queueing:** Offload `sendReportEmail` to a background queue (e.g., Upstash QStash or Vercel Queue) so `POST /api/reports` responds in <50ms without waiting on Brevo API latency.
 3. **Read Replicas & CDN Caching for `/r/[id]`:** Because saved public reports are immutable snapshots, serve `/r/[id]` and `/r/[id]/opengraph-image` with aggressive `Cache-Control: public, s-maxage=86400, stale-while-revalidate` at the CDN edge, reducing Postgres read load by >95%.
 4. **Database Connection Pooling:** Enable PgBouncer / Prisma Accelerate or Neon's pooled connection string so serverless function concurrency spikes never exhaust Postgres `max_connections`.

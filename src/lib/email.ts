@@ -1,10 +1,20 @@
-import { Resend } from "resend";
 import type { CostAuditSummary } from "./types";
 
 export interface SendReportEmailResult {
   sent: boolean;
-  mode: "resend" | "simulated_no_key" | "error";
+  mode: "brevo" | "simulated_no_key" | "error";
   error?: string;
+}
+
+function parseSender(rawFrom: string): { name: string; email: string } {
+  const trimmed = rawFrom.trim();
+  const match = trimmed.match(/^(.*?)<([^>]+)>$/);
+  if (match) {
+    const name = match[1].trim().replace(/^["']|["']$/g, "") || "TokenTrim";
+    const email = match[2].trim();
+    return { name, email };
+  }
+  return { name: "TokenTrim", email: trimmed };
 }
 
 export async function sendReportEmail(params: {
@@ -13,9 +23,10 @@ export async function sendReportEmail(params: {
   summary: CostAuditSummary;
   intent: string;
 }): Promise<SendReportEmailResult> {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from =
-    process.env.RESEND_FROM_EMAIL?.trim() || "TokenTrim <onboarding@resend.dev>";
+  const apiKey = process.env.BREVO_API_KEY?.trim();
+  const rawFrom =
+    process.env.BREVO_FROM_EMAIL?.trim() || "TokenTrim <reports@tokentrim.app>";
+  const sender = parseSender(rawFrom);
 
   const monthlySavings = params.summary.totalMonthlySavings.toLocaleString("en-US", {
     maximumFractionDigits: 0,
@@ -35,7 +46,7 @@ export async function sendReportEmail(params: {
       ? `Your TokenTrim stack snapshot + price-drop alerts`
       : `Your LLM Cost Audit: Save $${annualSavings}/yr ($${monthlySavings}/mo)`;
 
-  const html = `
+  const htmlContent = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a; line-height: 1.55;">
       <h2 style="margin-bottom: 8px;">Your TokenTrim LLM Cost Audit</h2>
       <p style="color: #475569; margin-top: 0;">Here is the permanent public link to your cost breakdown (email and company details are stripped from the shared page).</p>
@@ -64,23 +75,43 @@ export async function sendReportEmail(params: {
     return { sent: false, mode: "simulated_no_key" };
   }
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10_000);
+
   try {
-    const resend = new Resend(apiKey);
-    const { error } = await resend.emails.send({
-      from,
-      to: [params.to],
-      subject,
-      html,
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        accept: "application/json",
+        "content-type": "application/json",
+        "api-key": apiKey,
+      },
+      signal: controller.signal,
+      body: JSON.stringify({
+        sender,
+        to: [{ email: params.to }],
+        subject,
+        htmlContent,
+      }),
     });
-    if (error) {
-      return { sent: false, mode: "error", error: error.message };
+
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => "");
+      return {
+        sent: false,
+        mode: "error",
+        error: `Brevo API error (${res.status}): ${errBody.slice(0, 200)}`,
+      };
     }
-    return { sent: true, mode: "resend" };
+
+    return { sent: true, mode: "brevo" };
   } catch (err) {
     return {
       sent: false,
       mode: "error",
-      error: err instanceof Error ? err.message : "Failed to send email",
+      error: err instanceof Error ? err.message : "Failed to send email via Brevo",
     };
+  } finally {
+    clearTimeout(timeout);
   }
 }
